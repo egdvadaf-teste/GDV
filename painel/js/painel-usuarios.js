@@ -10,7 +10,7 @@
   'use strict';
   if (typeof Painel === 'undefined') return;
   const P = Painel, esc = P.esc;
-  const APP_URL = 'https://evilasionogueiraagro-netizen.github.io/GDV/';
+  const APP_URL = 'https://egdvadaf-teste.github.io/GDV/';
   const RECARREGAR_MS = 60 * 1000;                    // ao voltar à aba, relê a lista se a última leitura tiver mais de 1 min
   const NOME_MAX = 80, RE_MATRICULA = /^[A-Za-z0-9.-]{3,20}$/;
   // permissão (valor gravado no servidor) → rótulo; dois grupos de caixas
