@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B3A82">
+<meta name="robots" content="noindex">
+<title>e-GDV Painel</title>
+<link rel="icon" href="img/icone-egdv-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icone-egdv-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="e-GDV Painel">
+<link rel="stylesheet" href="../css/design.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/painel.css">
+<script>
+// Modo TV (?tv=1 ou lembrado no aparelho): já começa escuro e sem o painel normal, sem piscar até o painel-tv.js assumir.
+try { var tvq = /[?&]tv=([01])/.exec(location.search), tvt = /[?&]tema=claro/.test(location.search) ? 'light' : 'dark';
+  if (tvq ? tvq[1] === '1' : localStorage.getItem('gdv.painel.tv') === '1') { document.documentElement.classList.add('tv-cedo'); document.documentElement.setAttribute('data-theme', tvt); }
+} catch (e) { /* sem armazenamento */ }
+</script>
+</head>
+<body><div style="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#B45309;color:#fff;font:600 12px/1.6 system-ui,sans-serif;text-align:center;pointer-events:none">AMBIENTE DE TESTE · dados fictícios</div>
+<header class="pn-topo">
+  <img src="../img/logo-adaf.png" alt="ADAF">
+  <div class="pn-topo-txt"><h1>e-GDV · Painel gerencial</h1><div id="pn-status" class="pn-status" aria-live="polite"></div></div>
+  <div class="pn-usuario" id="pn-usuario" hidden><span id="pn-nome"></span><button type="button" id="pn-notif" class="pn-btn-topo pn-btn-notif" title="Avisar com uma notificação do sistema quando um fiscal começar a preencher um TF (apreensão em andamento)" hidden>Ativar notificações</button><button type="button" id="pn-tv" class="pn-btn-topo pn-so-grande" title="Tela cheia para a TV da sala: rotação automática das telas, atualização a cada 15 s">Modo TV</button><a href="manual.html" id="pn-manual" class="pn-btn-topo">Manual</a><button type="button" id="pn-sair" class="pn-btn-topo">Sair</button></div>
+</header>
+<!-- Dica de instalação no celular (primeira abertura, fora do app instalado) -->
+<div id="pn-instalar" class="pn-instalar" role="note" hidden></div>
+
+<!-- Login: matrícula e senha (único acesso); a senha provisória exige a troca no primeiro acesso -->
+<main id="pn-login" class="pn-login" hidden>
+  <form class="pn-cartao pn-login-form" id="pn-login-senha" autocomplete="on" novalidate>
+    <h2 id="pn-senha-tit">Entrar no painel</h2>
+    <p class="pn-sub" id="pn-senha-txt">Use a matrícula e a senha que o gerente criou para você.</p>
+    <p class="pn-erro" id="pn-login-erro" role="alert" hidden></p>
+    <div id="pn-senha-campos">
+      <label for="pn-matricula">Matrícula</label>
+      <input id="pn-matricula" name="matricula" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="pn-senha">Senha</label>
+      <input id="pn-senha" name="senha" type="password" autocomplete="current-password" required>
+    </div>
+    <div id="pn-troca" hidden>
+      <p class="pn-sub" id="pn-troca-txt"></p>
+      <label for="pn-senha-nova">Senha nova</label>
+      <input id="pn-senha-nova" type="password" autocomplete="new-password" minlength="8">
+      <div id="pn-troca-repete"><label for="pn-senha-nova2">Repita a senha nova</label>
+      <input id="pn-senha-nova2" type="password" autocomplete="new-password" minlength="8"></div>
+    </div>
+    <button type="button" class="pn-link" id="pn-ver-senha">Mostrar a senha</button>
+    <button type="submit" class="pn-botao" id="pn-entrar-senha">Entrar</button>
+    <button type="button" class="pn-btn" id="pn-troca-voltar" hidden>Cancelar</button>
+  </form>
+  <p class="pn-sub"><a href="manual.html">Manual do gerente</a>: primeiro acesso, contas e senhas.</p>
+</main>
+
+<!-- Painel -->
+<div id="pn-app" hidden>
+  <section class="pn-filtros" aria-label="Filtros">
+    <div class="pn-presets" role="group" aria-label="Período" id="pn-presets"></div>
+    <div class="pn-custom" id="pn-custom" hidden>
+      <label>De <input type="date" id="pn-de"></label>
+      <label>Até <input type="date" id="pn-ate"></label>
+      <button type="button" class="pn-btn" id="pn-aplicar">Aplicar</button>
+    </div>
+    <div class="pn-selects">
+      <label>Fiscal / servidor<select id="pn-fiscal"><option value="">Todos</option></select></label>
+      <label>Barreira ou município<select id="pn-local"><option value="">Todos</option></select></label>
+      <button type="button" class="pn-btn pn-btn-prim" id="pn-atualizar">Atualizar</button>
+    </div>
+  </section>
+  <nav class="pn-abas" id="pn-abas" role="tablist" aria-label="Módulos"></nav>
+  <div id="pn-arquivo" class="pn-arquivo" role="note" hidden></div>
+  <main id="pn-conteudo" class="pn-conteudo"></main>
+  <footer class="pn-rodape">Dados da planilha do e-GDV · CPF/CNPJ mascarados · sem telefone, e-mail, endereço ou fotos (LGPD). Mapa: © colaboradores do OpenStreetMap.<span id="pn-backup"></span></footer>
+</div>
+
+<div id="pn-tip" class="pn-tip" role="tooltip" hidden></div>
+
+<script src="../js/icones.js"></script>
+<script src="../js/versao.js"></script>
+<script src="../js/config.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/leaflet-heat.js"></script>
+<script src="vendor/chart.umd.js"></script>
+<script src="js/painel.js"></script>
+<script src="js/painel-barreiras.js"></script>
+<script src="js/painel-bvas.js"></script>
+<script src="js/painel-tf.js"></script>
+<script src="../documentos/pce-docs.js"></script>
+<script src="js/painel-pce-catalogo.js"></script>
+<script src="js/painel-pce.js"></script>
+<script src="js/painel-usuarios.js"></script>
+<script src="../documentos/rel-equipe-docs.js"></script>
+<script src="js/painel-escalas.js"></script>
+<script src="js/painel-publico.js"></script>
+<script src="../documentos/conv-docs.js"></script>
+<script src="js/docx.js"></script>
+<script src="js/painel-convenios.js"></script>
+<script src="../documentos/indicadores.js"></script>
+<script src="../documentos/vigifito-docs.js"></script>
+<script src="../documentos/relgdv-docs.js"></script>
+<script src="js/painel-relatorios.js"></script>
+<script src="js/painel-tv.js"></script>
+<script>
+// App separado (e-GDV Painel): instalável à parte do app de campo; sempre busca a versão nova quando online.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Termo de Fiscalização de Barreira</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    padding:0;
+    background:white;
+}
+@page{
+    size:A4 portrait;
+    margin:0;
+}
+
+.a4 {
+    width: 196mm;
+    min-height: 280mm;
+    margin: 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+    position: relative;
+    background: #ffffff;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12px;
+}
+
+td{
+    border:1px solid #000;
+    padding:3px 4px;
+    vertical-align:top;
+}
+
+.centro{
+    text-align:center;
+}
+
+.negrito{
+    font-weight:700;
+    font-size:14px;
+}
+span{
+    font-size:13px;
+}
+.cabecalho{
+    font-size:15px;
+    font-weight:bold;
+}
+
+.campo{
+    min-height:25px;
+}
+
+.constatacao,
+.enquadramento{
+    font-size:13px;
+    line-height:1.4;
+    height:66px;            /* era 110px (-40%): sobra espaço para as testemunhas e o rodapé na mesma folha */
+}
+.linha-origem-destino td{
+    padding-top:10px;
+    padding-bottom:10px;
+    height:13px;
+}
+
+.linha-produtos td{
+    padding-top:10px;
+    padding-bottom:10px;
+    height:38px;
+}
+.assinatura{
+    height:55px;
+    vertical-align:bottom;
+    text-align:center;
+}
+.assinatura-area{
+    height:70px;
+    vertical-align:bottom;
+}
+
+.assinaturas{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+}
+
+.assinatura-fiscalizado{
+    width:45%;
+    text-align:center;
+    height:40px;
+}
+
+.assinatura-servidor{
+    width:45%;
+    text-align:center;
+    height:40px;
+}
+
+.testemunhas{
+    display:flex;
+    justify-content:space-between;
+    margin-top:5px;
+}
+
+.testemunhas div{
+    width:45%;
+}
+.rodape {
+    position: relative;
+    width: 100%;
+    margin-top: 3mm;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+
+    box-sizing: border-box;
+
+    color: #002060;
+    font-weight: 600;
+}
+.rodape-esquerda{
+    width:35%;
+    font-size:12px;
+}
+
+.rodape-centro{
+    width:30%;
+    text-align:center;
+    font-size:12px;
+}
+
+.rodape-direita{
+    width:35%;
+    text-align:right;
+    font-size:12px;
+}
+
+.rodape img{
+    max-height:55px;
+}
+.logo-container{
+    width:100%;
+    text-align:center;
+    margin-bottom:2px;
+}
+
+.logo-amazonas{
+    height:75px;
+}
+.identificacao-orgao {
+    width: 100%;
+    text-align: center;
+    margin: 0 0 4px 0;
+    color: #000;
+    line-height: 1.15;
+}
+
+.identificacao-orgao .governo {
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.15;
+}
+
+.identificacao-orgao .agencia {
+    font-size: 11px;
+    font-weight: normal;
+    line-height: 1.15;
+    margin-top: 1px;
+}
+.modal-acoes{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+
+    display:flex;
+    gap:10px;
+
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    box-shadow:0 0 15px rgba(0,0,0,.3);
+
+    z-index:9999;
+}
+
+.modal-acoes button{
+    padding:12px 20px;
+    border:none;
+    border-radius:8px;
+    background:#001F54;
+    color:white;
+    font-size:16px;
+}
+.rodape {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.rodape-esquerda,
+.rodape-centro,
+.rodape-direita {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+
+.via{ position:absolute; top:1mm; right:2mm; font-size:10px; color:#555; font-family:Arial,sans-serif; }
+.a4 + .a4{ page-break-before:always; break-before:page; }
+.cancelado-faixa{ border:2px solid #b00020; color:#b00020; font-weight:bold; text-align:center; font-size:14px; padding:3px; margin-bottom:3px; }
+span{ white-space:pre-line; }
+/* modo compacto: usado automaticamente quando o conteúdo não cabe numa folha A4 */
+.compacto .linha-produtos td, .compacto .linha-origem-destino td{ padding-top:3px; padding-bottom:3px; height:auto; }
+.compacto td{ padding-top:2px; padding-bottom:2px; }
+.compacto .assinatura-area{ height:55px; }
+/* assinatura colhida na tela: a imagem no lugar da linha; recusa: texto no lugar da assinatura */
+.ass-img img{ display:block; margin:0 auto; max-width:90%; max-height:46px; border-bottom:1px solid #000; }
+.assinada{ height:auto !important; }
+.assinada .ass-linha{ display:none; }
+.ass-recusa{ font-size:11px; border-bottom:1px solid #000; padding-bottom:2px; margin-bottom:1px; }
+.ass-recusa b{ font-size:12px; }
+/* QR code de autenticidade: canto superior esquerdo, fora do fluxo (não muda a altura da via) */
+.verif{ position:absolute; top:2mm; left:0; width:80mm; display:flex; gap:2mm; align-items:flex-start; font-family:Arial,sans-serif; color:#000; }
+.verif[hidden]{ display:none; }
+.verif-qr{ width:19mm; height:19mm; flex:none; }
+.verif-qr svg{ width:100%; height:100%; display:block; }
+.verif-txt{ font-size:8px; line-height:1.25; white-space:normal; }
+.verif-url{ font-size:8px; font-weight:bold; word-break:break-all; white-space:normal; }
+.verif-cod{ font-size:7px; color:#333; white-space:normal; }
+/* anexo fotográfico: folha própria no fim (depois das 2 vias), 2 fotos por linha */
+.anexo{ padding-top:6mm; }
+.anexo h2{ font-size:15px; margin:0 0 2mm; text-align:center; }
+.anexo .anexo-sub{ font-size:11px; text-align:center; margin:0 0 4mm; color:#333; }
+.anexo-fotos{ display:grid; grid-template-columns:1fr 1fr; gap:4mm; }
+.anexo-fotos figure{ margin:0; break-inside:avoid; page-break-inside:avoid; }
+.anexo-fotos img{ display:block; width:100%; height:80mm; object-fit:contain; border:1px solid #999; background:#f4f4f4; }
+.anexo-fotos .sem-foto{ height:80mm; border:1px dashed #999; display:flex; align-items:center; justify-content:center; font-size:12px; color:#555; }
+.anexo-fotos figcaption{ font-size:11px; text-align:center; margin-top:1mm; }
+</style>
+</head>
+<body>
+
+<div class="a4">
+    <div class="via"></div>
+    <!-- QR code de autenticidade (preenchido pelo app): leva a verificar.html?t=<id do TF> -->
+    <div class="verif" id="verif" hidden>
+        <div class="verif-qr" id="verif_qr"></div>
+        <div class="verif-txt">Verifique a autenticidade:<br><span class="verif-url" id="verif_url"></span><br><span class="verif-cod" id="verif_cod"></span></div>
+    </div>
+
+    <div class="logo-container">
+        <img src="../img/brasao.png" class="logo-amazonas">
+    </div>
+    <div class="identificacao-orgao">
+    <div class="governo">GOVERNO DO ESTADO DO AMAZONAS</div>
+    <div class="agencia">
+        Agência de Defesa Agropecuária e Florestal do Estado do Amazonas – ADAF/AM
+    </div>
+</div>
+<table>
+
+
+
+<tr>
+    <td colspan="5" class="cabecalho">
+        TERMO DE FISCALIZAÇÃO DE BARREIRA AGROPECUÁRIA
+    </td>
+
+    <td colspan="2" class="centro negrito">
+        Nº <span id="tf_numero"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="5" class="negrito">
+        Identificação do Fiscalizado
+    </td>
+
+    <td colspan="2"></td>
+</tr>
+
+<tr style="height:35px;">
+    <td colspan="4">
+        Nome / Razão Social<br>
+        <span id="nome"></span>
+    </td>
+
+    <td colspan="2">
+        CPF/CNPJ<br>
+        <span id="cpf"></span>
+    </td>
+
+    <td>
+        RG<br>
+        <span id="rg"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="5">
+        Endereço<br>
+        <span id="endereco"></span>
+    </td>
+
+    <td colspan="2">
+        Relação com o produto<br>
+        <span id="relacao"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="3">
+        Município<br>
+        <span id="municipio"></span>
+    </td>
+
+    <td>
+        UF<br>
+        <span id="uf"></span>
+    </td>
+
+    <td colspan="3">
+        Telefone<br>
+        <span id="telefone"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="negrito">
+        Durante a fiscalização foi realizado:
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7">
+        <span id="acao_realizada"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="negrito">
+        Após a fiscalização foi realizado:
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7">
+        <span id="procedimentos"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="negrito">
+        Descrição da ação
+    </td>
+</tr>
+
+<tr>
+    <td colspan="2">
+        Local<br>
+        <span id="local"></span>
+    </td>
+
+    <td>
+        Data<br>
+        <span id="data"></span>
+    </td>
+
+    <td>
+        Horário<br>
+        <span id="hora"></span>
+    </td>
+
+    <td colspan="3">
+        <span id="placa_rot">Veículo Fiscalizado - Placa</span><br>
+        <span id="placa"></span>
+    </td>
+</tr>
+
+<tr class="linha-origem-destino">
+    <td colspan="3">
+        Origem<br>
+        <span id="origem"></span>
+    </td>
+
+    <td colspan="4">
+        Destino<br>
+        <span id="destino"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="negrito">
+        Documentação apresentada
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7">
+        <span id="documentos"></span>
+    </td>
+</tr>
+
+<tr class="linha-produtos">
+    <td colspan="7">
+        <span id="produtos"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7">
+        <span id="produtos2"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="negrito">
+        Constatação
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="constatacao">
+        <span id="constatacao"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="negrito">
+        Enquadramento Legal
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="enquadramento">
+        <span id="enquadramento"></span>
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7" class="assinatura-area">
+
+        <div class="assinaturas">
+
+            <div class="assinatura-fiscalizado" data-papel="fiscalizado">
+                <div class="ass-img"></div>
+                <div class="ass-linha">_______________________________</div>
+                Assinatura do Fiscalizado
+            </div>
+
+            <div class="assinatura-servidor" data-papel="servidor">
+                <div class="ass-img"></div>
+                <div class="ass-linha">_______________________________</div>
+                Assinatura e Carimbo do Servidor da ADAF
+            </div>
+
+        </div>
+
+    </td>
+</tr>
+
+<tr>
+    <td colspan="7">
+
+        <div class="testemunhas">
+
+            <div>
+                Testemunha<br><br>
+                CPF ou RG:
+            </div>
+
+            <div>
+                Testemunha<br><br>
+                CPF ou RG:
+            </div>
+
+        </div>
+
+    </td>
+</tr>
+
+</table>
+
+
+<div class="rodape">
+    <div class="rodape-esquerda">
+        Avenida Carlos Drummond de Andrade, 1460 Japiim<br>
+        Conj. Atílio Andreazza, ULBRA, Bloco G, 1º andar<br>
+        Fone: (92) 99192-3067 / 99983-1176<br>
+        Manaus-AM-CEP 69077-730<br>
+        E-mail: gabinete@adaf.am.gov.br
+    </div>
+
+    <div class="rodape-centro">
+        <img src="../img/logo-adaf.png" alt="ADAF">
+    </div>
+
+    <div class="rodape-direita">
+        <img src="../img/sepror.png" alt="SEPROR">
+    </div>
+</div>
+</div>
+</body>
+</html>

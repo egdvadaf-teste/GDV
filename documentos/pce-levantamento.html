@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Ficha de Levantamento Fitossanitário</title>
+<link rel="stylesheet" href="pce.css">
+<style>
+/* 1 ficha por programa (como o Termo), no padrão dos cadastros de papel; pode ocupar mais de uma folha (muitas culturas/fotos), com quebra limpa entre quadros, linhas e fotos */
+@page{ size:A4 portrait; margin:8mm 7mm; }
+.quadro{ margin-top:2mm; }
+.quadro.inteiro{ break-inside:avoid; page-break-inside:avoid; }
+.quadro thead{ display:table-header-group; }
+#culturas td, #culturas th{ font-size:11px; }
+#culturas th{ font-size:10.5px; }
+#culturas td.n{ text-align:center; width:5mm; }
+#culturas td.res{ font-weight:bold; white-space:nowrap; }
+#culturas td.res.detectada{ color:#a3000f; }
+#culturas td.res.suspeita{ color:#8a4b00; }
+.coord-gms{ font-size:11px; color:#333; }
+.praga-avaliada td{ font-size:13px; }
+.praga-avaliada .nome-praga{ font-size:16px; font-weight:bold; }
+.praga-avaliada .resumo{ font-size:11.5px; color:#222; }
+#quadroFotos tr{ break-inside:auto; page-break-inside:auto; }
+.grupo-fotos{ break-inside:auto; margin:1mm 0 2mm; }
+.grupo-fotos h4{ margin:1mm 0 1mm; font-size:11.5px; break-after:avoid; page-break-after:avoid; }
+.grupo-fotos h4 small{ font-weight:normal; color:#333; }
+.doc-lev{ font-family:Arial, Helvetica, sans-serif; }
+.doc-lev .cab{ text-align:center; line-height:1.3; margin-bottom:2mm; }
+.doc-lev .cab img{ height:50px; }
+.doc-lev .cab div{ font-size:12px; font-weight:bold; }
+.doc-lev .cabecalho{ text-align:center; }
+.doc-lev .local-data{ font-size:12px; margin-top:2mm; }
+.doc-lev .assinatura .nome small{ font-weight:normal; font-size:10.5px; }
+.doc-lev .vias{ display:flex; justify-content:space-around; font-size:11px; margin-top:1mm; }
+.doc-lev .rodape img.logo-sepror{ max-height:40px; }
+</style>
+</head>
+<body>
+<div class="a4 doc-lev">
+  <!-- Padrão dos cadastros de papel da ADAF (templates de cadastro): cabeçalho com a GDV, "LEVANTAMENTO FITOSSANITÁRIO DE PRAGAS QUARENTENÁRIAS",
+       DADOS DO PRODUTOR/PROPRIETÁRIO, LEVANTAMENTO DE DETECÇÃO, COLHEITA DE AMOSTRAS, assinaturas SERVIDOR DA ADAF-AM e PRODUTOR/PROPRIETÁRIO. -->
+  <div class="cab"><img src="../img/brasao.png" alt="">
+    <div>GOVERNO DO ESTADO DO AMAZONAS</div>
+    <div>Agência de Defesa Agropecuária e Florestal do Estado do Amazonas – ADAF/AM</div>
+    <div>Gerência de Defesa Vegetal – GDV</div></div>
+
+  <table class="quadro inteiro praga-avaliada">
+    <tr><td colspan="3" class="cabecalho">FICHA DE LEVANTAMENTO FITOSSANITÁRIO DE PRAGAS QUARENTENÁRIAS</td></tr>
+    <tr>
+      <td style="width:56%"><span class="rot">PROGRAMA</span><span class="nome-praga" data-campo="praga"></span></td>
+      <td style="width:22%"><span class="rot">DATA E HORA DA VISTORIA</span><span class="val"><span data-campo="data"></span> <span data-campo="hora"></span></span></td>
+      <td style="width:22%"><span class="rot">FICHA</span><span class="val" data-campo="fichaN"></span></td>
+    </tr>
+    <tr><td colspan="3"><span class="resumo" data-campo="resumoPraga"></span></td></tr>
+  </table>
+
+  <table class="quadro inteiro">
+    <tr><td colspan="4" class="titulo">DADOS DO PRODUTOR/PROPRIETÁRIO</td></tr>
+    <tr>
+      <td colspan="2" style="width:56%"><span class="rot">NOME DO PRODUTOR</span><span class="val" data-campo="nome"></span></td>
+      <td style="width:22%"><span class="rot">CPF</span><span class="val" data-campo="doc"></span></td>
+      <td style="width:22%"><span class="rot">TELEFONE</span><span class="val" data-campo="telefone"></span></td>
+    </tr>
+    <tr>
+      <td colspan="2"><span class="rot">NOME DA PROPRIEDADE</span><span class="val" data-campo="propriedade"></span></td>
+      <td colspan="2"><span class="rot">CNPJ</span><span class="val" data-campo="cnpjTxt"></span></td>
+    </tr>
+    <tr>
+      <td colspan="2"><span class="rot">CÓDIGO DA PROPRIEDADE (CONFORME IN N°33/2016)</span><span class="val" data-campo="codigoPropriedade"></span></td>
+      <td colspan="2"><span class="rot">GEORREFERENCIAMENTO (Lat. / Lon.)</span><span class="val" data-campo="coordDec"></span><br><span class="coord-gms" data-campo="coordGms"></span></td>
+    </tr>
+    <tr>
+      <td colspan="2"><span class="rot">ENDEREÇO</span><span class="val" data-campo="endereco"></span></td>
+      <td><span class="rot">MUNICÍPIO</span><span class="val" data-campo="municipio"></span></td>
+      <td><span class="rot">UF</span><span class="val" data-campo="uf"></span></td>
+    </tr>
+    <tr>
+      <td colspan="2"><span class="rot">SITUAÇÃO FUNDIÁRIA</span><span class="val" data-campo="situacaoFundiaria"></span></td>
+      <td colspan="2"><span class="rot">E-MAIL</span><span class="val" data-campo="email"></span></td>
+    </tr>
+    <tr><td colspan="4" class="local-origem" style="font-size:11px"><span data-campo="localOrigem"></span></td></tr>
+  </table>
+
+  <table class="quadro" id="culturas">
+    <thead>
+      <tr><td colspan="10" class="titulo">LEVANTAMENTO DE DETECÇÃO – <span data-campo="praga"></span></td></tr>
+      <tr>
+        <th>#</th><th>CULTURA</th><th>ÁREA (ha)</th><th>ESPAÇ. LINHA</th><th>ESPAÇ. PLANTA</th>
+        <th>RESULTADO</th><th>COLHEITA DE AMOSTRAS</th><th>TIPO DE MATERIAL</th><th>CÓD. DA AMOSTRA</th><th>DESTINO DA AMOSTRA</th>
+      </tr>
+    </thead>
+    <tbody id="culturasCorpo"></tbody>
+  </table>
+
+  <table class="quadro" id="quadroObs">
+    <tr><td class="titulo">OBSERVAÇÕES</td></tr>
+    <tr><td><span class="val" data-campo="obs"></span></td></tr>
+  </table>
+
+  <table class="quadro" id="quadroFotos">
+    <thead><tr><td class="titulo">FOTOS POR CULTURA <span data-campo="nFotos" style="font-weight:normal;font-size:11px"></span></td></tr></thead>
+    <tbody><tr><td><div id="fotos"></div></td></tr></tbody>
+  </table>
+
+  <table class="quadro inteiro">
+    <tr><td>
+      <div class="assinaturas">
+        <div class="assinatura" data-papel="servidor">
+          <div class="area"></div><div class="linha">SERVIDOR DA ADAF-AM</div>
+          <div class="nome"><span data-campo="servidor"></span><br><small data-campo="servidorIdent"></small></div>
+        </div>
+        <div class="assinatura" data-papel="produtor">
+          <div class="area"></div><div class="linha">PRODUTOR/PROPRIETÁRIO</div><div class="nome" data-campo="nome"></div>
+        </div>
+      </div>
+      <div class="local-data">LOCAL E DATA: <span data-campo="localData"></span></div>
+    </td></tr>
+  </table>
+  <div class="vias"><span>1ª via: Unidade Local</span><span>2ª via: ADAF Central (E-mail)</span></div>
+
+  <div class="rodape">
+    <div class="rodape-esquerda" style="font-size:10px">Avenida Carlos Drummond de Andrade, 1460 Japiim<br>Conj. Atílio Andreazza. ULBRA, Bloco G, 1º andar<br>
+      Fone: (92) 99192-3067 / 99983-1176<br>Manaus-AM-CEP 69077-730<br>E-mail: gabinete@adaf.am.gov.br</div>
+    <div class="rodape-centro"><img src="../img/logo-adaf.png" alt="ADAF"></div>
+    <div class="rodape-direita"><img class="logo-sepror" src="../img/sepror.png" alt="SEPROR – Secretaria de Produção Rural do Estado do Amazonas"></div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+/* Portal do Administrativo: complementos ao visual do painel (../painel/css/painel.css: cartões, abas, tabelas) sobre o design system (../../css/design.css). */
+.adm-login { max-width: 440px; }
+.adm-login .pn-sub { margin: 0 0 12px; }
+.adm-filtro { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+.adm-filtro .pn-conv-campo { min-width: 200px; }
+.adm-intro { margin: 0; font-size: 14px; }
+.adm-obrig { color: var(--critico); font-weight: 700; }
+.pn-conv-nav { margin-top: 2px; }
+.adm-vivo { display: flex; flex-direction: column; gap: 8px; }
+.adm-saldo { margin: 0; }
+.adm-vivo .pn-alertas { margin-top: 2px; }
+.adm-vig-grade input { width: 100%; min-width: 64px; max-width: 110px; text-align: right; padding: 4px 6px; border-radius: 6px; }
+.adm-vig-grade input.subst { border-color: var(--atencao-txt); background: color-mix(in srgb, var(--atencao) 14%, var(--sf)); }
+.adm-vig-grade td.auto { color: var(--ink2); }
+.adm-vig-grade td small { display: block; color: var(--mut); font-size: 11px; }
+.adm-vig-just { width: 100%; }
+@media (max-width: 560px) { .adm-filtro .pn-conv-campo { min-width: 0; flex: 1 1 100%; } }
+.adm-vig-grade input.erro { border-color: var(--critico); }
+.adm-vig-grade small.pn-erro-txt { color: var(--critico); font-weight: 600; }
+.adm-vig-grade small.pn-aviso-txt { color: var(--atencao-txt); }
+.adm-vig-grade th { min-width: 96px; }
+.adm-vig-grade td.ind { min-width: 220px; vertical-align: middle; }
+/* Diárias das escalas: um cartão por escala publicada, uma linha por fiscal (pendente × PCDP concluída) */
+.adm-esc h3 { margin: 0 0 4px; font-size: 16px; } .adm-esc .pn-tab { margin-top: 8px; }
+.adm-esc td small { display: block; color: var(--mut); font-size: 12px; margin-top: 2px; }
+.adm-esc-topo { margin-bottom: 10px; }
+.adm-filtro .adm-filtro-info { flex: 1 1 100%; margin: 0; min-height: 1.2em; }
+.adm-esc-pcdp { width: 100%; min-width: 110px; max-width: 160px; padding: 6px 8px; border-radius: 8px; }

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Termo de Fiscalização (PCE)</title>
+<link rel="stylesheet" href="documento-base.css">
+<link rel="stylesheet" href="pce-ficha.css">
+</head>
+<body>
+<!-- Termo de Fiscalização do PCE: um único modelo para todos os programas. Mesma base da ficha (documento-base.css). -->
+<div class="a4 doc termo">
+  <div data-cabecalho></div>
+  <div class="cancelado-faixa" data-c="cancelado"></div>
+  <div class="cq">
+  <table class="ln"><tr><td class="tit"><div class="tit-l"><span>TERMO DE FISCALIZAÇÃO Nº</span><span data-numero></span></div></td></tr></table>
+  <table class="ln"><tr><td class="sec">1 – Identificação</td></tr></table>
+  <table class="ln"><colgroup><col style="width:46%"><col style="width:26%"><col></colgroup>
+    <tr class="alta"><td><div class="cp"><span class="lbl">Nome:</span><span class="v" data-c="nome"></span></div></td>
+      <td><div class="cp"><span class="lbl">CPF:</span><span class="v nw" data-c="cpf"></span></div></td>
+      <td><div class="cp"><span class="lbl">Atividade:</span><span class="v" data-c="atividade"></span></div></td></tr>
+    <tr class="alta"><td><div class="cp"><span class="lbl">Empresa / Fantasia:</span><span class="v" data-c="empresa"></span></div></td>
+      <td><div class="cp"><span class="lbl">CNPJ:</span><span class="v nw" data-c="cnpjTxt"></span></div></td>
+      <td><div class="cp"><span class="lbl">Atividade:</span><span class="v" data-c="atividadeEmpresa"></span></div></td></tr>
+    <tr><td colspan="3"><div class="cp"><span class="lbl">Endereço:</span><span class="v" data-c="endereco"></span></div></td></tr>
+    <tr><td><div class="cp"><span class="lbl">Município:</span><span class="v" data-c="municipio"></span></div></td>
+      <td><div class="cp"><span class="lbl">UF:</span><span class="v nw" data-c="uf"></span></div></td>
+      <td><div class="cp"><span class="lbl">Telefone:</span><span class="v nw" data-c="telefone"></span></div></td></tr>
+    <tr><td colspan="3"><div class="cp"><span class="lbl">Coordenadas Geográficas:</span><span class="v nw" data-c="coordTxt"></span></div></td></tr></table>
+  <!-- Seção 2 padronizada (12/11/2026): os mesmos campos em todo Termo, em quadro: programa, data, hora, local, ações, quem realizou e o resultado por praga. -->
+  <table class="ln ac"><colgroup><col style="width:46%"><col style="width:26%"><col></colgroup>
+    <tr><td class="sec" colspan="3">2 – Descrição da Ação</td></tr>
+    <tr><td><div class="cp"><span class="lbl">Programa / praga:</span><span class="v" data-c="programaTxt"></span></div></td>
+      <td><div class="cp"><span class="lbl">Data:</span><span class="v nw" data-c="dataTxt"></span></div></td>
+      <td><div class="cp"><span class="lbl">Hora:</span><span class="v nw" data-c="hora"></span></div></td></tr>
+    <tr><td colspan="3"><div class="cp"><span class="lbl">Local da ação:</span><span class="v" data-c="localEspecificado"></span></div></td></tr>
+    <tr><td colspan="3" class="ops"><span class="lbl">Tipo de local:</span>
+      <span class="op"><span class="cx" data-x="tipoLocal=Evento Agropecuário"></span>Evento Agropecuário</span>
+      <span class="op"><span class="cx" data-x="tipoLocal=Unidade de Produção (UP)"></span>Unidade de Produção (UP)</span>
+      <span class="op"><span class="cx" data-x="tipoLocal=Unidade de Consolidação (UC)"></span>Unidade de Consolidação (UC)</span></td></tr>
+    <tr><td colspan="3" class="ops"><span class="lbl">Ações realizadas:</span>
+      <span class="op"><span class="cx" data-x="acoes=Controle/Erradicação"></span>Controle/Erradicação</span>
+      <span class="op"><span class="cx" data-x="acoes=Levantamento"></span>Levantamento</span>
+      <span class="op"><span class="cx" data-x="acoes=Monitoramento"></span>Monitoramento</span>
+      <span class="op"><span class="cx" data-x="acoes=Educação Sanitária"></span>Educação Sanitária</span>
+      <span class="op"><span class="cx" data-x="acoes=Fiscalização"></span>Fiscalização</span></td></tr>
+    <tr><td colspan="3"><div class="cp"><span class="lbl">Realizada por:</span><span class="v" data-c="servidorIdent"></span></div></td></tr>
+    <tr class="res-l"><td colspan="3" class="res-td"><table class="res" data-pragas><colgroup><col style="width:28%"><col style="width:27%"><col><col><col></colgroup>
+      <thead><tr><th>Praga</th><th>Cultura(s) avaliada(s)</th><th colspan="3">Resultado da inspeção</th></tr></thead><tbody></tbody></table></td></tr>
+    <tr><td colspan="3" class="cxs"><div class="lbl">Situação constatada:</div>
+      <div class="linhas l6" data-c="constatacao"></div>
+      <div class="peq">(descrever a situação constatada)</div></td></tr></table>
+  <table class="ln"><tr><td class="sec">3 – Enquadramento Legal <small>(citar leis, decretos, resoluções, portarias, instruções normativas, artigos, incisos e alíneas)</small></td></tr>
+    <tr><td><div class="linhas l3" data-c="enquadramento"></div></td></tr></table>
+  <div class="blk tst">
+    <div class="esq">
+      <div><div class="b">4 – Testemunhas</div>
+        <div class="peq">(necessário apenas quando o autuado se negar em assinar o documento ou quando estiver ausente).</div></div>
+      <div class="grupo"><div class="lin"><span>Nome:</span><u data-c="t1nome"></u></div><div class="lin"><span>CPF/RG:</span><u data-c="t1doc"></u></div>
+        <div class="ass" data-ass="testemunha1"><div class="ass-img"></div><div class="linha">Assinatura</div></div></div>
+      <div class="grupo"><div class="lin"><span>Nome:</span><u data-c="t2nome"></u></div><div class="lin"><span>CPF/RG:</span><u data-c="t2doc"></u></div>
+        <div class="ass" data-ass="testemunha2"><div class="ass-img"></div><div class="linha">Assinatura</div></div></div></div>
+    <div class="dir">
+      <div class="bl b1"><div class="b">Recebi a 2ª via deste Termo em:</div><div class="peq esq">(Data, hora e local).</div>
+        <div class="v recebi" data-c="recebidoEm"></div></div>
+      <div class="bl b2"><div class="ass" data-ass="produtor"><div class="ass-img"></div><div class="linha">Assinatura</div></div></div>
+      <div class="bl b3"><div class="ass sv" data-ass="servidor"><div class="ass-img"></div><div class="linha">Assinatura e Identificação do Servidor da ADAF</div>
+        <div class="ident" data-c="servidorIdent"></div></div></div></div></div>
+  </div>
+  <div data-rodape data-vias="1ª via: Interessado|2ª via: ADAF Central|3ª via: Unidade Local"></div>
+</div>
+<script src="documento-base.js"></script>
+<script src="pce-docs.js"></script>
+</body>
+</html>
