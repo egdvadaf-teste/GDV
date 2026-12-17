@@ -2,7 +2,7 @@
 // Também é carregado pelo service worker (envio em segundo plano): não depende de window/document.
 const Store = (() => {
   let dbp;
-  const STORES = ['turnos', 'veiculos', 'tfs', 'pessoas', 'placas', 'levantamentos', 'colheitas', 'propriedades', 'cadastrosPce', 'termosPce', 'termosEducacao'];
+  const STORES = ['turnos', 'veiculos', 'tfs', 'pessoas', 'placas', 'levantamentos', 'colheitas', 'propriedades', 'cadastrosPce', 'termosPce', 'termosEducacao', 'checklists'];
   function db() {
     if (!dbp) dbp = new Promise((ok, no) => {
       // v6: termosEducacao (Termo de Educação Sanitária). v2: tfs, pessoas, placas · v3: módulo PCE (levantamentos, colheitas, propriedades, arquivos) · v4: PCE (cadastrosPce = fichas oficiais,
@@ -25,6 +25,7 @@ const Store = (() => {
           aviso('');
           // uma versão mais nova do app (em outra janela) precisa atualizar o banco: libera a conexão em vez de travá-la
           d.onversionchange = () => { d.close(); dbp = null; aviso('O e-GDV foi atualizado em outra janela. Recarregue esta página.'); };
+          pedirPersistencia();
           ok(d);
         };
         rq.onerror = () => {
@@ -32,7 +33,7 @@ const Store = (() => {
           no(rq.error);
         };
       };
-      abrir(6);
+      abrir(7);
     });
     return dbp;
   }
@@ -119,5 +120,18 @@ const Store = (() => {
   let aoPendente = null;
   const quandoPendente = f => { aoPendente = f; };
 
-  return { todos, obter, gravar, gravarVarios, mesclar, apagar, chaves, meta, setMeta, salvar, quandoPendente, novoId: uuid };
+  /** Pede ao navegador armazenamento persistente (sem atrasar a abertura), para o Android não apagar o IndexedDB por falta de espaço. */
+  let persistenciaPedida = false;
+  function pedirPersistencia() {
+    if (persistenciaPedida) return;
+    persistenciaPedida = true;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+        const checar = typeof navigator.storage.persisted === 'function' ? navigator.storage.persisted() : Promise.resolve(false);
+        Promise.resolve(checar).then(ok => { if (!ok) return navigator.storage.persist(); }).catch(() => {});
+      }
+    } catch (e) { /* ambiente sem storage.persist */ }
+  }
+
+  return { todos, obter, gravar, gravarVarios, mesclar, apagar, chaves, meta, setMeta, salvar, quandoPendente, pedirPersistencia, novoId: uuid };
 })();

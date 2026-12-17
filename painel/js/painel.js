@@ -16,16 +16,16 @@ const Painel = (() => {
   // TF em preenchimento (apreensão em andamento): enquanto houver um, as barreiras ao vivo são consultadas a cada 25 s;
   // sem batimento do aparelho há mais de 10 min o TF é considerado encerrado (o servidor já filtra; aqui vale também sem conexão)
   const TF_RAPIDO_MS = 15 * 1000, TF_VALIDADE_MS = 10 * 60 * 1000;
-  const ORDEM_ABAS = ['geral', 'barreiras', 'pce', 'escalas', 'tf', 'relatorios', 'convenios', 'usuarios', 'publico'];
+  const ORDEM_ABAS = ['geral', 'barreiras', 'pce', 'escalas', 'tf', 'checklist', 'relatorios', 'convenios', 'usuarios', 'publico'];
   const PASTAS = [
     { id: 'paineis', rotulo: 'Painéis', abas: ['geral', 'barreiras', 'pce'] },
-    { id: 'operacao', rotulo: 'Operação', abas: ['escalas', 'tf'], extra: 'bvas' },
+    { id: 'operacao', rotulo: 'Operação', abas: ['escalas', 'tf', 'checklist'], extra: 'bvas' },
     { id: 'relatorios', rotulo: 'Relatórios', abas: ['relatorios'] },
-    { id: 'gestao', rotulo: 'Gestão', abas: ['convenios', 'usuarios', 'publico'] }
+    { id: 'gestao', rotulo: 'Gestão', abas: ['convenios', 'usuarios', 'publico'], extra: 'backup' }
   ];
   const ICONE_ABA = {
     geral: 'resumo', barreiras: 'rota', pce: 'broto',
-    escalas: 'calendario', tf: 'documento',
+    escalas: 'calendario', tf: 'documento', checklist: 'formulario',
     relatorios: 'lista',
     convenios: 'administrativo', usuarios: 'pessoa', publico: 'publico'
   };
@@ -218,12 +218,13 @@ const Painel = (() => {
   const separarNomes = s => String(s || '').split(/\s+e\s+|,|;|\//).map(x => x.trim()).filter(Boolean);
   /**
    * Quantidade digitada no TF ("1.500" = mil e quinhentos; "1.500,5"). Em tonelada, um ponto só e sem vírgula é decimal: "12.723 Ton" é
-   * 12,723 t (doze mil toneladas num caminhão não existe). Nas outras unidades o ponto seguido de 3 dígitos continua sendo o de milhar.
+   * 12,723 t (doze mil toneladas num caminhão não existe). Nas outras unidades o ponto seguido de 3 dígitos continua sendo o de milhar,
+   * menos depois de 0 ("0.700 Kg" = 0,7 kg).
    */
   function qtdTexto(q, u) {
     const t = String(q || '');
     if (/^(t|ton|tons|tonelada|toneladas)$/.test(norm(u)) && !t.includes(',') && (t.match(/\./g) || []).length === 1) return num(t);
-    return num(t.replace(/\.(?=\d{3}\b)/g, ''));
+    return num(/^0\./.test(t) ? t : t.replace(/\.(?=\d{3}\b)/g, ''));          // "0.700" é 0,7 (milhar nunca começa com 0)
   }
   function parseProdutos(v) {
     return lerJSON(v, []).map(x => {
@@ -563,9 +564,12 @@ const Painel = (() => {
   function rodapeBackup(r) {
     const el = $('#pn-backup'); if (!el) return;
     if (!r) { el.textContent = ''; return; }
-    el.textContent = (r.ultimoBackup ? ` · Último backup: ${fmt.dataHora(num(r.ultimoBackup))}` : ' · Backup automático ainda não feito (e-GDV → Ativar rotinas automáticas)') +
+    el.innerHTML = esc((r.ultimoBackup ? ` · Último backup: ${fmt.dataHora(num(r.ultimoBackup))}` : ' · Backup automático ainda não feito (e-GDV → Ativar rotinas automáticas)') +
       (r.backupFalhou ? ` · falha no backup de ${fmt.dataHora(num(r.backupFalhou))}` : '') +
-      (r.ultimoArquivamento ? ` · Último arquivamento: ${fmt.dataHora(num(r.ultimoArquivamento))}` : '');
+      (r.ultimoArquivamento ? ` · Último arquivamento: ${fmt.dataHora(num(r.ultimoArquivamento))}` : '')) +
+      (pode('gerencia') && window.PainelBackup ? ' · <button type="button" class="pn-link" id="pn-backup-rodape-btn">Exportar tudo (cópia de segurança)</button>' : '');
+    const btnB = el.querySelector('#pn-backup-rodape-btn');
+    if (btnB) btnB.onclick = () => window.PainelBackup.abrir();
   }
   /** Faixa do arquivo anual: o período pedido começa num ano que já saiu da planilha principal (servidor manda avisoArquivo/arquivosAnuais). */
   function avisoArquivo(j) {
@@ -819,7 +823,8 @@ const Painel = (() => {
     const pastasHtml = PASTAS.map(p => {
       const abasP = p.abas.map(id => S.abas[id]).filter(abaVisivel);
       const temBvas = p.extra === 'bvas' && pode('gerencia') && !!window.PainelBvas;
-      const qtd = abasP.length + (temBvas ? 1 : 0);
+      const temBackup = p.extra === 'backup' && pode('gerencia') && !!window.PainelBackup;
+      const qtd = abasP.length + (temBvas ? 1 : 0) + (temBackup ? 1 : 0);
       if (!qtd) return '';
       const on = p.id === pastaAtiva.id;
       const nPasta = abasP.reduce((s, a) => s + contaAba(a), 0);
@@ -829,10 +834,12 @@ const Painel = (() => {
     const extras = lista.filter(a => !PASTAS.some(p => p.abas.includes(a.id)));
     const itensAtivos = pastaAtiva.id === 'gestao' ? abasAtivas.concat(extras) : abasAtivas;
     const temBvasAtivo = pastaAtiva.extra === 'bvas' && pode('gerencia') && !!window.PainelBvas;
+    const temBackupAtivo = pastaAtiva.extra === 'backup' && pode('gerencia') && !!window.PainelBackup;
     const itensHtml = itensAtivos.map(a => {
       const n = contaAba(a), ic = ICONE_ABA[a.id];
       return `<button type="button" role="tab" class="pn-aba" id="pn-aba-${esc(a.id)}" data-aba="${esc(a.id)}" aria-selected="${a.id === S.aba}" aria-controls="pn-conteudo">${ic ? icone(ic, { tamanho: 15 }) + ' ' : ''}${esc(a.titulo)}${n ? `<span class="pn-aba-n" aria-label="${n} alertas">${n}</span>` : ''}</button>`;
-    }).join('') + (temBvasAtivo ? `<button type="button" class="pn-aba" id="pn-bva-abrir" data-acao="bvas">${icone('editar', { tamanho: 15 })} Cadastro de BVAs</button>` : '');
+    }).join('') + (temBvasAtivo ? `<button type="button" class="pn-aba" id="pn-bva-abrir" data-acao="bvas">${icone('editar', { tamanho: 15 })} Cadastro de BVAs</button>` : '')
+      + (temBackupAtivo ? `<button type="button" class="pn-aba" id="pn-exportar-abrir" data-acao="backup" title="Guardar só em computador da ADAF">${icone('baixar', { tamanho: 15 })} Exportar tudo (cópia de segurança)</button>` : '');
     nav.innerHTML = `<div class="pn-pastas-topo" role="tablist" aria-label="Pastas do Painel">${pastasHtml}</div>
       <div class="pn-pasta-conteudo"><div class="pn-pasta-conteudo-in" role="tablist" aria-label="Módulos">${itensHtml}</div></div>`;
   }
@@ -1947,6 +1954,7 @@ const Painel = (() => {
         return;
       }
       if (e.target.closest('[data-acao="bvas"]')) { if (window.PainelBvas) window.PainelBvas.abrir(); return; }
+      if (e.target.closest('[data-acao="backup"]')) { if (window.PainelBackup) window.PainelBackup.abrir(); return; }
       const b = e.target.closest('[data-aba]'); if (b) irPara(b.dataset.aba);
     });
     $('#pn-abas').addEventListener('keydown', e => {
@@ -1969,6 +1977,23 @@ const Painel = (() => {
 
   registrarAba({ id: 'geral', titulo: 'Visão geral', render: renderGeral,
     contador: d => alertasGerais(d).filter(a => a.nivel === 'critico').length });
+  // Aba Check-list de veículos: carrega js/painel-checklist.js sob demanda (0 KB na abertura do Painel)
+  let _chkPainelProm = null;
+  registrarAba({
+    id: 'checklist', titulo: 'Check-list de veículos', semFiltros: true,
+    render: c => {
+      if (window.PainelChecklist) return window.PainelChecklist.render(c);
+      c.innerHTML = '<div class="pn-cartao"><p class="pn-sub">Carregando Check-list de veículos…</p></div>';
+      if (!_chkPainelProm) _chkPainelProm = new Promise((ok, no) => {
+        const s = document.createElement('script'); s.src = 'js/painel-checklist.js';
+        s.onload = () => ok();
+        s.onerror = () => { _chkPainelProm = null; no(new Error('Não foi possível carregar Check-list de veículos.')); };
+        document.head.appendChild(s);
+      });
+      _chkPainelProm.then(() => { if (S.aba === 'checklist' && window.PainelChecklist) { c.innerHTML = ''; window.PainelChecklist.render(c); } })
+        .catch(e => { c.innerHTML = `<div class="pn-cartao pn-falha" role="alert">${esc(e.message)}</div>`; });
+    }
+  });
 
   function iniciar() {
     ligarEventos(); desenharPresets();

@@ -295,7 +295,7 @@ a obrigatoriedade da apresentação da documentação fitossanitária quando exi
       }
       const src = imgSegura(arquivos[ass[papel]]);
       if (src) { const im = d.createElement('img'); im.src = src; im.alt = 'Assinatura'; area.append(im); b.classList.add('assinada'); }
-      else if (ass[papel]) area.textContent = '(assinatura arquivada no Drive)';   // colhida em outro aparelho
+      else if (ass[papel]) area.textContent = '(assinatura arquivada no Drive — conecte à internet para baixar)';   // sem cópia local e sem internet
     });
   }
   /** Anexo fotográfico: folha(s) no fim, depois das vias, com as fotos em grade (2 por linha) e legenda nº/data. */
@@ -308,7 +308,7 @@ a obrigatoriedade da apresentação da documentação fitossanitária quando exi
     ids.forEach((fid, i) => {
       const fig = d.createElement('figure'), src = imgSegura(arquivos[fid]);
       if (src) { const im = d.createElement('img'); im.src = src; im.alt = 'Foto ' + (i + 1); fig.append(im); }
-      else { const sm = d.createElement('div'); sm.className = 'sem-foto'; sm.textContent = 'foto arquivada no Drive'; fig.append(sm); }
+      else { const sm = d.createElement('div'); sm.className = 'sem-foto'; sm.textContent = 'Foto arquivada no Drive — conecte à internet para baixar'; fig.append(sm); }
       const c = d.createElement('figcaption'); c.textContent = `Foto ${i + 1} de ${ids.length} — ${t.data ? dataBR(t.data) : ''}`; fig.append(c);
       grade.append(fig);
     });
@@ -431,7 +431,7 @@ a obrigatoriedade da apresentação da documentação fitossanitária quando exi
       const fig = d.createElement('figure'); fig.className = 'foto';
       const src = imgSegura(arquivos[id]);
       if (src) { const im = d.createElement('img'); im.src = src; im.alt = ''; fig.append(im); }
-      else { const s = d.createElement('div'); s.className = 'sem-foto'; s.textContent = 'foto arquivada no Drive'; fig.append(s); }
+      else { const s = d.createElement('div'); s.className = 'sem-foto'; s.textContent = 'Foto arquivada no Drive — conecte à internet para baixar'; fig.append(s); }
       const c = d.createElement('figcaption'); c.textContent = 'Foto ' + (i + 1); fig.append(c);
       alvo.append(fig);
     });
@@ -446,12 +446,13 @@ a obrigatoriedade da apresentação da documentação fitossanitária quando exi
         area.classList.add('doc');
         const src = imgSegura(arquivos[docId]);
         if (src) { const im = d.createElement('img'); im.src = src; im.alt = 'Foto com documento de identificação'; area.append(im); }
-        else area.textContent = '(foto arquivada no Drive)';
+        else area.textContent = '(foto arquivada no Drive — conecte à internet para baixar)';
         b.querySelector('.linha').textContent = 'Não assina: identificado(a) por foto com documento de identificação oficial';
         return;
       }
       const src = imgSegura(arquivos[ass[papel]]);
       if (src) { const im = d.createElement('img'); im.src = src; im.alt = ''; area.append(im); }
+      else if (ass[papel]) area.textContent = '(assinatura arquivada no Drive — conecte à internet para baixar)';
     });
   }
   const listaIds = v => { const a = jsonPce(v, []); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : []; };
@@ -653,5 +654,20 @@ a obrigatoriedade da apresentação da documentação fitossanitária quando exi
     return imprimir(f, `Termo_de_${r.tipo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')}_${String(r.numero).replace(/[^\w]+/g, '_')}_${String(R.escala.bva).replace(/[^\w]+/g, '_')}`);
   }
 
-  return { ficha, termo, tf, auto, limparImpressao, relEquipe, termoRepasse, fiscaisDoTurno, pceLevantamento, pceGrupos, nomePdfPce, pceColheita, pceMon, fichaPce, termoPce, termoEducacao, nomePdfMon, ordenar, esc };
+  /** Check-list de veículo oficial: modelo documentos/checklist-veiculo.html preenchido por documentos/checklist-docs.js. */
+  async function checklistVeiculo(rec, arquivos, modo) {
+    if (!rec) throw new Error('Registro não encontrado.');
+    const f = await abrirModelo('checklist-veiculo.html'), w = f.contentWindow;
+    for (let i = 0; i < 50 && !w.ChecklistDocs; i++) await new Promise(r => setTimeout(r, 50));
+    if (!w.ChecklistDocs) { f.remove(); throw new Error('Modelo de impressão indisponível nesta versão do app.'); }
+    w.ChecklistDocs.montar(f.contentDocument, rec, { arquivos: arquivos || {} });
+    const placa = String(rec.placa || 'SEM_PLACA').replace(/[^A-Za-z0-9]/g, '');
+    const dia = String(rec.data || rec.dataSaida || '').replace(/[^0-9-]/g, '');
+    const nome = nomeArquivo(`Checklist_Veiculo_${placa}_${dia || 'sem_data'}`);
+    if (modo === 'arquivo') return PDF.deFrame(f, nome, undefined, PDF_PCE);
+    imprimir(f, nome);
+    return 1;
+  }
+
+  return { ficha, termo, tf, auto, limparImpressao, relEquipe, termoRepasse, fiscaisDoTurno, pceLevantamento, pceGrupos, nomePdfPce, pceColheita, pceMon, fichaPce, termoPce, termoEducacao, checklistVeiculo, nomePdfMon, ordenar, esc };
 })();

@@ -104,7 +104,8 @@ const NAVS = {
   tf: [['modulos', 'inicio', 'Módulos'], ['tf', 'documento', 'Meus TFs'], ['tfnovo', 'mais', 'Novo TF']],
   escala: [['modulos', 'inicio', 'Módulos'], ['escalas', 'calendario', 'Escalas']],
   pce: [['modulos', 'inicio', 'Módulos'], ['pce', 'pessoa', 'Produtores'], ['pcetermos', 'formulario', 'Termos']],
-  educacao: [['modulos', 'inicio', 'Módulos'], ['educacao', 'lista', 'Meus Termos'], ['educacaonovo', 'mais', 'Novo Termo']]
+  educacao: [['modulos', 'inicio', 'Módulos'], ['educacao', 'lista', 'Meus Termos'], ['educacaonovo', 'mais', 'Novo Termo']],
+  checklist: [['modulos', 'inicio', 'Módulos'], ['checklist', 'lista', 'Check-lists'], ['checklistnovo', 'mais', 'Novo']]
 };
 const SUBTITULOS_MOD = {
   hub: '',
@@ -112,19 +113,59 @@ const SUBTITULOS_MOD = {
   tf: 'Termo de Fiscalização de Barreira',
   pce: 'PCE',
   educacao: 'Educação Sanitária',
-  escala: 'Escalas de plantão'
+  escala: 'Escalas de plantão',
+  checklist: 'Check-list de veículo'
 };
 const VIEWS_VEICULOS = ['home', 'registrar', 'editar', 'lista', 'resumo', 'fechado', 'historico', 'turnopapel', 'termoaero'];
-/** Módulo (permissão) de cada tela: veiculos, tf ou pce; '' = livre (módulos, status). */
-const moduloDaView = v => VIEWS_VEICULOS.includes(v) ? 'veiculos' : /^tf/.test(v) ? 'tf' : /^pce/.test(v) ? 'pce' : /^escala/.test(v) ? 'escala' : /^educacao/.test(v) ? 'educacao' : '';
+/** Módulo (permissão) de cada tela: veiculos, tf, pce, escala, educacao ou checklist; '' = livre (módulos, status). */
+const moduloDaView = v => VIEWS_VEICULOS.includes(v) ? 'veiculos' : /^tf/.test(v) ? 'tf' : /^pce/.test(v) ? 'pce' : /^escala/.test(v) ? 'escala' : /^educacao/.test(v) ? 'educacao' : /^checklist/.test(v) ? 'checklist' : '';
 const SEM_AUT = 'Sem autorização — fale com a gerência';
-const MODS_LIBERADOS = () => ['veiculos', 'tf', 'pce', 'educacao'].some(m => Sync.pode(m));
+const MODS_LIBERADOS = () => ['veiculos', 'tf', 'pce', 'educacao', 'checklist'].some(m => Sync.pode(m));
 /** A gerência tirou o módulo (painel → Servidores): a tela não abre e volta para a tela de módulos. Os dados do aparelho ficam guardados. */
-function semPermissaoPara(view) {
+function semPermissaoPara(view, mod = MODULO) {
   const m = moduloDaView(view);
   if (m && !Sync.pode(m)) return m;
-  if (MODULO === 'veiculos' && m === 'tf' && view !== 'tf' && !Sync.pode('veiculos')) return 'veiculos';   // TF embutido na Fiscalização de Trânsito
+  if (mod === 'veiculos' && m === 'tf' && view !== 'tf' && !Sync.pode('veiculos')) return 'veiculos';   // TF embutido na Fiscalização de Trânsito
   return '';
+}
+const SS_TELA = 'gdv.tela';
+const TELAS_NAO_SALVAR = new Set(['senhalink']);
+function salvarTela(view, arg, mod) {
+  if (TELAS_NAO_SALVAR.has(view)) return;
+  try { sessionStorage.setItem(SS_TELA, JSON.stringify({ v: view, e: arg == null ? null : arg, m: mod })); } catch (e) {}
+}
+function lerTelaSalva() {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(SS_TELA) || 'null');
+    return x && typeof x.v === 'string' && !TELAS_NAO_SALVAR.has(x.v) ? x : null;
+  } catch (e) { return null; }
+}
+function limparTelaSalva() { try { sessionStorage.removeItem(SS_TELA); } catch (e) {} }
+// Carregamento sob demanda do módulo Check-list de veículo (zero KB na abertura para quem não usa o módulo)
+let _chkModProm = null;
+function carregarChecklist() {
+  if (typeof ChecklistUI !== 'undefined') return Promise.resolve();
+  if (!_chkModProm) _chkModProm = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'js/checklist.js';
+    s.onload = () => ok();
+    s.onerror = () => { _chkModProm = null; no(new Error('Não foi possível carregar o módulo Check-list de veículo.')); };
+    document.head.appendChild(s);
+  });
+  return _chkModProm;
+}
+function telasMapa() {
+  return { modulos, senhalink: () => Login.telaLink(), home, registrar, editar: registrar, lista, resumo, fechado, historico, config, turnopapel, termoaero, tf: () => TFUI.lista(), tfnovo: () => TFUI.novo(EDIT), tfpronto: () => TFUI.pronto(EDIT),
+    // PCE: produtores (busca e dados offline), cadastro com frutos, tela do produtor, fichas, nova visita e Termos
+    pce: () => Campo.telaProdutores(), pcecampo: () => Campo.telaBaixar(), pceprodutor: () => PCECads.produtor(EDIT), pceprodform: () => PCECads.produtorForm(EDIT),
+    pceficha: () => PCECads.ficha(EDIT), pcevisita: () => PCEVisita.visita(EDIT), pcevisitapronto: () => PCEVisita.visitaPronta(EDIT), pcelevver: () => PCEUI.verLev(EDIT),
+    pcetfs: () => PCECads.termos(EDIT), pcenovotermo: () => Campo.telaNovoTermo(),
+    pcetermos: () => PCEUI.termos(), pcetermo: () => PCEUI.termo(EDIT), pcepronto: () => PCEUI.pronto(EDIT), pceservidor: () => PCEUI.servidor(EDIT),
+    pcetf: () => PCEVisita.termo(EDIT), pcetfpronto: () => PCEVisita.pronto(EDIT), pcerel: () => PCEVisita.relatorio(),
+    educacao: () => EducacaoUI.lista(), educacaonovo: () => EducacaoUI.novo(), educacaotermo: () => EducacaoUI.termo(EDIT), educacaoservidor: () => EducacaoUI.servidor(EDIT),
+    checklist: () => carregarChecklist().then(() => ChecklistUI.lista()), checklistnovo: () => carregarChecklist().then(() => ChecklistUI.novo()), checklistver: () => carregarChecklist().then(() => ChecklistUI.ver(EDIT)),
+    escalas: () => EscalaUI.lista(), escala: () => EscalaUI.form(EDIT), escalagerar: () => EscalaUI.gerar(EDIT),
+    relequipes: () => EscalaUI.relLista(), relequipe: () => EscalaUI.rel(EDIT) };
 }
 function renderNav(view) {
   const semNav = !Sync.ativado() || !!localStorage.getItem('gdv.revogado') || view === 'senhalink';
@@ -138,35 +179,43 @@ function renderNav(view) {
   }
   const ativo = ({ editar: 'lista', resumo: 'home', fechado: 'home', tfpronto: MODULO === 'tf' ? 'tf' : 'lista', tfnovo: MODULO === 'tf' ? 'tfnovo' : 'lista',
     pceservidor: 'pce', pcecampo: 'pce', pceprodutor: 'pce', pceprodform: 'pce', pcevisita: 'pce', pcevisitapronto: 'pce', pceficha: 'pce', pcelevver: 'pce', pcetfs: 'pce',
-    pcepronto: 'pcetermos', pcetermo: 'pcetermos', pcetf: 'pcetermos', pcetfpronto: 'pcetermos', pcerel: 'pcetermos', pcenovotermo: 'pcetermos', escala: 'escalas', escalagerar: 'escalas', educacaotermo: 'educacao', educacaoservidor: 'educacao' })[view] || view;
+    pcepronto: 'pcetermos', pcetermo: 'pcetermos', pcetf: 'pcetermos', pcetfpronto: 'pcetermos', pcerel: 'pcetermos', pcenovotermo: 'pcetermos', escala: 'escalas', escalagerar: 'escalas', educacaotermo: 'educacao', educacaoservidor: 'educacao', checklistver: 'checklist' })[view] || view;
   $('#nav').innerHTML = NAVS[MODULO].map(([v, i, t]) => `<button data-v="${v}" class="${v === ativo ? 'on' : ''}">${icone(i)}<span>${t}</span></button>`).join('');
 }
 /** Abre a tela. o.manterRolagem: redesenho da mesma tela (sincronização), sem voltar ao topo. Devolve a promessa do desenho. */
 function go(view, arg, o) {
+  const rotas = telasMapa();
+  if (!rotas[view]) { view = 'modulos'; arg = null; }
   if (VIEW === 'fechado' && view !== 'fechado' && EDIT) avisarSaidaPendente(EDIT);   // aviso não bloqueante: encerramento ainda não chegou
-  const bloq = semPermissaoPara(view);
+  const modIni = o && o.modulo && NAVS[o.modulo] ? o.modulo : MODULO;
+  const bloq = semPermissaoPara(view, modIni);
   if (bloq) { toast(`${SEM_AUT}: ${Sync.MODULOS[bloq]}.`, true); view = 'modulos'; arg = null; }
   if (VIEW === 'tfnovo' && view !== 'tfnovo' && typeof TFUI !== 'undefined') TFUI.saiu();   // saiu do formulário de TF sem gerar
   if (typeof Docs !== 'undefined' && !(o && o.manterRolagem)) Docs.limparImpressao();   // documento da última impressão (celular) sai da página
-  VIEW = view; EDIT = arg || null;
+  const proxEdit = arg || null;
+  const mudou = view !== VIEW || JSON.stringify(proxEdit) !== JSON.stringify(EDIT);
+  VIEW = view; EDIT = proxEdit;
+  if (o && o.modulo && NAVS[o.modulo]) MODULO = o.modulo;
   if (view === 'modulos' || view === 'config' || view === 'senhalink') MODULO = 'hub';
   else if (view === 'tf') MODULO = 'tf';
   else if (VIEWS_VEICULOS.includes(view)) MODULO = 'veiculos';
   else if (/^pce/.test(view)) MODULO = 'pce';
   else if (/^escala/.test(view)) MODULO = 'escala';
   else if (/^educacao/.test(view)) MODULO = 'educacao';
+  else if (/^checklist/.test(view)) MODULO = 'checklist';
   else if (/^tf/.test(view) && MODULO === 'hub') MODULO = 'tf';          // TF aberto a partir do veículo continua no módulo de veículos (embutido)
+  if (!(o && o.manterRolagem)) {
+    if (Sync.situacao() === 'ok') salvarTela(view, EDIT, MODULO);
+    if (!(o && o.doHistorico) && !TELAS_NAO_SALVAR.has(view) && !Login.linkDaPagina()) {
+      const st = { gdvTela: { v: view, e: EDIT, m: MODULO } };
+      try {
+        if ((o && o.substituir) || !mudou || !history.state || !history.state.gdvTela) history.replaceState(st, '');
+        else history.pushState(st, '');
+      } catch (e) {}
+    }
+  }
   renderNav(view); GER++;
-  const r = ({ modulos, senhalink: () => Login.telaLink(), home, registrar, editar: registrar, lista, resumo, fechado, historico, config, turnopapel, termoaero, tf: () => TFUI.lista(), tfnovo: () => TFUI.novo(EDIT), tfpronto: () => TFUI.pronto(EDIT),
-    // PCE: produtores (busca e dados offline), cadastro com frutos, tela do produtor, fichas, nova visita e Termos
-    pce: () => Campo.telaProdutores(), pcecampo: () => Campo.telaBaixar(), pceprodutor: () => PCECads.produtor(EDIT), pceprodform: () => PCECads.produtorForm(EDIT),
-    pceficha: () => PCECads.ficha(EDIT), pcevisita: () => PCEVisita.visita(EDIT), pcevisitapronto: () => PCEVisita.visitaPronta(EDIT), pcelevver: () => PCEUI.verLev(EDIT),
-    pcetfs: () => PCECads.termos(EDIT), pcenovotermo: () => Campo.telaNovoTermo(),
-    pcetermos: () => PCEUI.termos(), pcetermo: () => PCEUI.termo(EDIT), pcepronto: () => PCEUI.pronto(EDIT), pceservidor: () => PCEUI.servidor(EDIT),
-    pcetf: () => PCEVisita.termo(EDIT), pcetfpronto: () => PCEVisita.pronto(EDIT), pcerel: () => PCEVisita.relatorio(),
-    educacao: () => EducacaoUI.lista(), educacaonovo: () => EducacaoUI.novo(), educacaotermo: () => EducacaoUI.termo(EDIT), educacaoservidor: () => EducacaoUI.servidor(EDIT),
-    escalas: () => EscalaUI.lista(), escala: () => EscalaUI.form(EDIT), escalagerar: () => EscalaUI.gerar(EDIT),
-    relequipes: () => EscalaUI.relLista(), relequipe: () => EscalaUI.rel(EDIT) }[view])();
+  const r = rotas[view]();
   if (!(o && o.manterRolagem)) window.scrollTo(0, 0);
   return r;
 }
@@ -189,6 +238,12 @@ async function modulos() {
   const t = await turnoAtual(), v = t ? await veiculosDe(t.id) : [];
   const tfs = await Store.todos('tfs'), pend = tfs.filter(x => x.pendente).length, nome = Sync.nome().split(' ')[0];
   const stPce = await PCEUI.status(), stEdu = await EducacaoUI.status();
+  let stChk = '';
+  if (Sync.pode('checklist')) {
+    const chks = (await Store.todos('checklists')).filter(x => !x.excluido);
+    const cp = chks.filter(x => x.pendente).length;
+    stChk = `${chks.length} check-list(s) neste aparelho${cp ? ` · ${cp} aguardando envio` : ''}`;
+  }
   // módulo sem autorização some do menu (os registros já feitos continuam guardados no aparelho; o aviso abaixo lembra se houver pendentes)
   const cartao = (mod, v, ic, titulo, linhas) => Sync.pode(mod)
     ? `<button class="modulo" data-v="${v}"><span class="ic">${icone(ic)}</span><span><b>${titulo}</b>${linhas}</span></button>` : '';
@@ -202,6 +257,7 @@ async function modulos() {
     ${cartao('tf', 'tf', 'documento', 'Termo de Fiscalização de Barreira', `<small>${tfs.length} TF(s) neste aparelho${pend ? ` · ${icone('pendente')} ${pend} aguardando envio` : ''}</small>`)}
     ${cartao('pce', 'pce', 'broto', 'PCE', `<small>Programa de Controle e Erradicação — produtores, visitas e Termos de Fiscalização e de Colheita</small><small class="pce-status">${esc(stPce)}</small>`)}
     ${cartao('educacao', 'educacao', 'dica', 'Educação Sanitária', `<small>Termo de Educação Sanitária: palestras, abordagens, oficinas e outras medidas educativas</small><small class="edu-status">${esc(stEdu)}</small>`)}
+    ${cartao('checklist', 'checklist', 'formulario', 'Check-list de veículo', `<small>Folha de inspeção do veículo oficial na saída e na chegada</small><small class="chk-status">${esc(stChk)}</small>`)}
     ${cartao('escala', 'escalas', 'calendario', 'Escalas de plantão', '<small>Coordenação de barreira e trânsito: quem fica em cada BVA em cada período</small>')}</div>
     ${Sync.pode('veiculos') && Sync.pode('tf') ? '<p class="dica">Dentro da Fiscalização de Trânsito também dá para lavrar o TF de um veículo (botão “Lavrar TF”).</p>' : ''}`);
   EscalaUI.aviso().catch(() => {});                                   // escala de plantão nova ou alterada: aviso uma vez na tela inicial
@@ -685,6 +741,7 @@ async function registrar() {
   const t = await turnoAtual();
   if (!t) { toast('Inicie um turno primeiro.', true); return go('home'); }
   const v = EDIT ? await Store.obter('veiculos', EDIT) : null;
+  if (VIEW === 'editar' && (!v || v.excluido)) return go('lista', null, { substituir: true });
   // tipos do turno: Embarcação (soVolante) só no volante; no turno só de educação sanitária (porto) a embarcação vem marcada
   const tiposTurno = Object.entries(CONFIG.tipos).filter(([c, x]) => !x.soVolante || t.posto === 'Móvel' || (v && v.tipo === c));
   const soPes = soPessoas(t), tipo = v ? v.tipo : soPes && CONFIG.tipos.EM ? 'EM' : 'PA', semPlaca = !!Number(t.semPlaca);    // turno com placa opcional (ex.: Jundiá)
@@ -1171,7 +1228,7 @@ Sync.onEstado(e => {
 // formulário mexido pelo fiscal (escolheu a BVA, digitou o nº…): marcado até a tela ser trocada; redesenhar() não o recria por cima
 document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('#view form'); if (f) f.setAttribute('data-mexido', '1'); }, true);
 document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('#view form'); if (f) f.setAttribute('data-mexido', '1'); }, true);
-window.addEventListener('gdv-dados', () => { if (['modulos', 'home', 'lista', 'resumo', 'historico', 'tf', 'pce', 'pcetermos', 'educacao', 'educacaotermo', 'fechado'].includes(VIEW)) redesenhar(); });
+window.addEventListener('gdv-dados', () => { if (['modulos', 'home', 'lista', 'resumo', 'historico', 'tf', 'pce', 'pcetermos', 'educacao', 'educacaotermo', 'checklist', 'checklistver', 'fechado'].includes(VIEW)) redesenhar(); });
 // permissões mudaram no sync: se a tela aberta é de um módulo que deixou de ser autorizado, volta para os módulos (nada é apagado);
 // na tela de módulos (ou em telas livres) só redesenha
 window.addEventListener('gdv-permissoes', () => {
@@ -1199,8 +1256,25 @@ if ('serviceWorker' in navigator) {
 (async () => {
   await Sync.prepararFundo();                                               // envio em segundo plano (credencial para o service worker)
   await Sync.carregarPermissoes();                                          // última permissão conhecida (sem internet também)
-  go(Login.linkDaPagina() ? 'senhalink' : 'modulos');
-  window.addEventListener('hashchange', () => { if (Login.linkDaPagina()) go('senhalink'); });   // link tocado com o app já aberto
+  if (Login.linkDaPagina()) {
+    go('senhalink', null, { substituir: true });
+  } else {
+    const salva = lerTelaSalva(), rotas = telasMapa();
+    if (salva && rotas[salva.v] && Sync.situacao() === 'ok' && !semPermissaoPara(salva.v, salva.m)) {
+      go(salva.v, salva.e, { substituir: true, modulo: salva.m });
+    } else {
+      limparTelaSalva();
+      go('modulos', null, { substituir: true });
+    }
+  }
+  window.addEventListener('hashchange', () => { if (Login.linkDaPagina()) go('senhalink', null, { doHistorico: true }); });   // link tocado com o app já aberto
+  window.addEventListener('popstate', ev => {
+    if (Login.linkDaPagina()) return go('senhalink', null, { doHistorico: true });
+    const st = ev.state && ev.state.gdvTela;
+    if (!st || typeof st.v !== 'string') return;
+    if (Sync.situacao() !== 'ok') return go('modulos', null, { doHistorico: true });
+    go(st.v, st.e, { doHistorico: true, modulo: st.m });
+  });
   await Sync.atualizarContagem();
   Sync.iniciar();
 })();

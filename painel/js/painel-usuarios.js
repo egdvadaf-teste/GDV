@@ -10,14 +10,14 @@
   'use strict';
   if (typeof Painel === 'undefined') return;
   const P = Painel, esc = P.esc;
-  const APP_URL = 'https://egdvadaf-teste.github.io/GDV/';
+  const APP_URL = 'https://evilasionogueiraagro-netizen.github.io/GDV/';
   const RECARREGAR_MS = 60 * 1000;                    // ao voltar à aba, relê a lista se a última leitura tiver mais de 1 min
   const NOME_MAX = 80, RE_MATRICULA = /^[A-Za-z0-9.-]{3,20}$/;
   // permissão (valor gravado no servidor) → rótulo; dois grupos de caixas
   const ROTULOS = { campo: 'App de campo', fiscalizacaoDeTransito: 'Fiscalização de trânsito', termoDeBarreira: 'TF de Barreira', pce: 'PCE',
     digitarDoPapel: 'Gerenciar termos realizados', painel: 'Painel gerencial: só consulta', administracao: 'Portal do Administrativo', gerencia: 'Gerência: tudo + cadastrar usuários',
-    coordenacaoBarreiras: 'Coordenação de barreira e trânsito (escalas)', educacaoSanitaria: 'Educação Sanitária' };
-  const GRUPOS = [['App de campo e módulos', ['campo', 'fiscalizacaoDeTransito', 'termoDeBarreira', 'pce', 'digitarDoPapel', 'coordenacaoBarreiras']],
+    coordenacaoBarreiras: 'Coordenação de barreira e trânsito (escalas)', educacaoSanitaria: 'Educação Sanitária', checklistVeiculo: 'Check-list de veículo' };
+  const GRUPOS = [['App de campo e módulos', ['campo', 'fiscalizacaoDeTransito', 'termoDeBarreira', 'pce', 'digitarDoPapel', 'coordenacaoBarreiras', 'checklistVeiculo']],
     ['Painel gerencial e portal', ['painel', 'administracao', 'gerencia']]];
   const APLICATIVOS = { campo: 'App de campo', painel: 'Painel gerencial', administracao: 'Portal do Administrativo' };
   const rotulo = p => ROTULOS[p] || p;
@@ -53,7 +53,7 @@
         `Sua matrícula: *${g.matricula}*\n\nO link vale até ${dataHora(g.expiraEm)} e só funciona uma vez. Não encaminhe esta mensagem. ` +
         'Se houver registros por enviar no app, abra-o com internet antes de criar a senha.';
     }
-    const campo = tudo || p.some(x => ['campo', 'fiscalizacaoDeTransito', 'termoDeBarreira', 'pce', 'digitarDoPapel', 'educacaoSanitaria'].indexOf(x) >= 0);
+    const campo = tudo || p.some(x => ['campo', 'fiscalizacaoDeTransito', 'termoDeBarreira', 'pce', 'digitarDoPapel', 'educacaoSanitaria', 'checklistVeiculo'].indexOf(x) >= 0);
     const links = [campo && `App de campo: ${APP_URL}`, (tudo || p.indexOf('painel') >= 0) && `Painel gerencial${tudo ? '' : ' (consulta)'}: ${APP_URL}painel/`,
       (tudo || p.indexOf('administracao') >= 0) && `Portal do Administrativo: ${APP_URL}administrativo/`].filter(Boolean);
     return `Olá, ${primeiroNome(g.nome)}! Seu acesso ao e-GDV (ADAF):\n\n` +

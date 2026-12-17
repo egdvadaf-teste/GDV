@@ -100,17 +100,26 @@ const TFUI = (() => {
   /* ---------- fotos e assinatura na tela (núcleo comum em anexos.js, o mesmo do PCE) ---------- */
   const MAX_FOTOS = T.maxFotos || 10;
   const PAPEIS = { fiscalizado: 'Fiscalizado', servidor: 'Servidor' };
-  async function adicionarFotos(input) {
+  let fotosFila = Promise.resolve();
+  function adicionarFotos(input) {
     const files = [...(input.files || [])], st = S; input.value = '';
-    for (const file of files) {
-      if (st.fotos.length >= MAX_FOTOS) { toast(`Limite de ${MAX_FOTOS} fotos por TF.`, true); break; }
-      if (!/^image\//.test(file.type || 'image/')) { toast(`"${file.name}" não é uma imagem.`, true); continue; }
-      let a; try { a = Anexos.novoArquivo('tfs', st.id, 'foto', '', 'image/jpeg', await Anexos.reduzirFoto(file, T.fotoLado || CONFIG.PCE.fotoLado, T.fotoQualidade || CONFIG.PCE.fotoQualidade)); }
-      catch (e) { toast(e.message, true); continue; }
-      if (S !== st) return;                                                      // o formulário foi fechado enquanto a foto era processada
-      await Store.gravar('arquivos', a); st.fotos.push(a.id);
-    }
-    await renderFotos(); salvarRascunho(0);                                       // grava já: as fotos novas ficam ligadas ao rascunho
+    if (!files.length || !st) return fotosFila;
+    fotosFila = fotosFila.catch(() => {}).then(async () => {
+      for (const file of files) {
+        if (S !== st) return;                                                    // o formulário foi fechado enquanto a foto era processada
+        if (st.fotos.length >= MAX_FOTOS) { toast(`Limite de ${MAX_FOTOS} fotos por TF.`, true); break; }
+        if (!/^image\//.test(file.type || 'image/')) { toast(`"${file.name}" não é uma imagem.`, true); continue; }
+        let a; try { a = Anexos.novoArquivo('tfs', st.id, 'foto', '', 'image/jpeg', await Anexos.reduzirFoto(file, T.fotoLado || CONFIG.PCE.fotoLado, T.fotoQualidade || CONFIG.PCE.fotoQualidade)); }
+        catch (e) { toast(e.message, true); continue; }
+        if (S !== st) return;
+        await Store.gravar('arquivos', a);
+        if (Store.pedirPersistencia) Store.pedirPersistencia();
+        st.fotos.push(a.id);
+      }
+      if (S !== st) return;
+      await renderFotos(); salvarRascunho(0);                                    // grava já: as fotos novas ficam ligadas ao rascunho
+    });
+    return fotosFila;
   }
   const renderFotos = () => S && !S.antigo && Anexos.miniaturas($('#tf-fotos-prev'), S.fotos, 'data-tf="delfoto"');
   /* PDF escaneado do TF do papel (mesmas regras do PCE: começa com %PDF-, até 10 MB, sobe ao Drive como "documento") */
@@ -154,13 +163,17 @@ const TFUI = (() => {
   }
   /** Cartão das assinaturas: no formulário (st = S) e na tela do TF gerado (st = estado do TF salvo). */
   // assinatura na tela desligada (CONFIG.assinaturaNaTela): fica só a marcação da recusa, que o TF impresso registra
+  // TF já enviado à planilha (st.travado): assinaturas e recusa só aparecem, não mudam (o que está na planilha é o que vale)
+  const TRAVADO_MSG = 'TF já enviado: não pode ser alterado.';
+  const avisoTravado = st => st.travado ? `<div class="tf-novo" id="tf-travado">${icone('proibido')} ${TRAVADO_MSG} Só o cancelamento continua possível.</div>` : '';
+  const recusaHTML = st => `<label class="chk"><input type="checkbox" id="tf-recusa" ${st.recusa ? 'checked' : ''}${st.travado ? ' disabled' : ''}> Fiscalizado se recusou a assinar</label>`;
   const assCardHTML = st => !CONFIG.assinaturaNaTela ? `<div class="card" id="tf-ass-card"><h3>${icone('assinatura')} Assinaturas</h3>
       <p class="dica" style="text-align:left">As assinaturas são feitas no papel: o TF sai com as linhas em branco.</p>
-      <label class="chk"><input type="checkbox" id="tf-recusa" ${st.recusa ? 'checked' : ''}> Fiscalizado se recusou a assinar</label></div>`
+      ${avisoTravado(st)}${recusaHTML(st)}</div>`
     : `<div class="card" id="tf-ass-card"><h3>${icone('assinatura')} Assinaturas (opcional)</h3>
-      <p class="dica" style="text-align:left">Assine na tela, se quiser. Sem assinatura na tela, o TF sai com a linha em branco para assinar no papel.</p>
+      ${st.travado ? avisoTravado(st) : '<p class="dica" style="text-align:left">Assine na tela, se quiser. Sem assinatura na tela, o TF sai com a linha em branco para assinar no papel.</p>'}
       ${Object.keys(PAPEIS).map(p => `<div class="tf-ass" id="tf-ass-${p}"></div>`).join('')}
-      <label class="chk"><input type="checkbox" id="tf-recusa" ${st.recusa ? 'checked' : ''}> Fiscalizado se recusou a assinar</label></div>`;
+      ${recusaHTML(st)}</div>`;
   async function desenharAss(st) {
     for (const p of Object.keys(PAPEIS)) {
       const el = $('#tf-ass-' + p); if (!el) continue;
@@ -168,8 +181,8 @@ const TFUI = (() => {
       el.innerHTML = `<div class="pce-ass-topo"><span>${PAPEIS[p]}</span></div>
         ${recusou ? '<div class="tf-novo">Recusou-se a assinar: o TF registra a recusa no lugar da assinatura.</div>'
           : `${src ? `<img class="tf-ass-img" src="${esc(src)}" alt="Assinatura: ${PAPEIS[p]}">` : '<div class="dica" style="text-align:left">Sem assinatura na tela (linha em branco no papel).</div>'}
-        <div class="duas"><button type="button" class="botao sec" data-tf="assinar" data-papel="${p}">${icone('assinatura')} ${src ? 'Assinar de novo' : 'Assinar na tela'}</button>
-        ${src ? `<button type="button" class="botao sec" data-tf="delass" data-papel="${p}">Remover</button>` : ''}</div>`}`;
+        ${st.travado ? '' : `<div class="duas"><button type="button" class="botao sec" data-tf="assinar" data-papel="${p}">${icone('assinatura')} ${src ? 'Assinar de novo' : 'Assinar na tela'}</button>
+        ${src ? `<button type="button" class="botao sec" data-tf="delass" data-papel="${p}">Remover</button>` : ''}</div>`}`}`;
     }
   }
   /** Janela com o canvas: devolve a assinatura (dataURL PNG) ou null (cancelado). */
@@ -238,6 +251,9 @@ const TFUI = (() => {
   const campo = (id, rot, v, extra = '') => `<label>${rot}<input id="tf-${id}" value="${esc(v)}" ${extra}></label>`;
   const opts = (lista, atual) => lista.map(x => `<option ${x === atual ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const selUF = (id, rot, v) => `<label>${rot} <small>(opcional)</small><select id="tf-${id}"><option value="">—</option>${opts(CONFIG.ufs, v)}</select></label>`;
+  /** Quantidade como o TF grava: o campo numérico usa ponto decimal; sem zeros à direita ("0.700" vira "0.7", "1.500" vira "1.5"), para
+   *  não ser lida como milhar ("1.500" = mil e quinhentos) no painel e no dashboard. */
+  const qtdGravada = q => { const n = Number(q); return q !== '' && isFinite(n) ? String(n) : String(q); };
   const linhaProd = (p, i) => `<div class="prod" data-i="${i}"><select><option value=""></option>${opts(T.produtos, p.p)}</select>
     <input type="number" inputmode="decimal" min="0" step="any" placeholder="Qtd." value="${esc(p.q)}"><select>${opts(T.unidades, p.u)}</select>
     <button type="button" class="mini" data-tf="delprod" data-i="${i}" aria-label="Remover produto">${icone('fechar')}</button></div>`;
@@ -298,8 +314,11 @@ const TFUI = (() => {
       <label class="pce-arquivo">${icone('anexo')} Anexar PDF<input type="file" id="tf-pdfs" accept="application/pdf,.pdf" multiple></label>
       <p class="dica" style="text-align:left">Até ${MAX_PDFS} PDFs, 10 MB cada. Vão para o Drive ao sincronizar; depois ficam só no Drive.</p>
       <div id="tf-pdfs-lista"></div></div>` : `<div class="card"><h3>${icone('camera')} Fotos (opcional)</h3>
-      <label class="pce-arquivo">${icone('camera')} Tirar foto / escolher da galeria<input type="file" id="tf-fotos" accept="image/*" multiple></label>
-      <p class="dica" style="text-align:left">Até ${MAX_FOTOS} fotos. Saem num anexo fotográfico no fim do PDF e vão para o Drive ao sincronizar.</p>
+      <div class="pce-arquivo-grupo">
+        <label class="pce-arquivo">${icone('camera')} Tirar foto<input type="file" id="tf-fotos-cam" accept="image/*" capture="environment"></label>
+        <label class="pce-arquivo pce-arquivo-sec">${icone('anexo')} Escolher da galeria<input type="file" id="tf-fotos" accept="image/*" multiple></label>
+      </div>
+      <p class="dica" style="text-align:left">Até ${MAX_FOTOS} fotos. Ficam salvas no aparelho (offline), saem no fim do PDF e sobem ao Drive ao sincronizar.</p>
       <div id="tf-fotos-prev" class="pce-fotos"></div></div>
     ${assCardHTML(S)}`}
 
@@ -437,7 +456,7 @@ const TFUI = (() => {
       if (e.target.id === 'tf-pdfs') return adicionarPDFs(e.target);
       if (e.target.name === 'tf-proc') { aplicarModelo(e.target.value); if (!S.antigo) mudouAndamento(); }
       if (e.target.id === 'tf-doc') { e.target.value = fmtDoc(digitos(e.target.value)); }
-      if (e.target.id === 'tf-fotos') return adicionarFotos(e.target);
+      if (e.target.id === 'tf-fotos' || e.target.id === 'tf-fotos-cam') return adicionarFotos(e.target);
       if (e.target.id === 'tf-recusa') { S.recusa = e.target.checked; if (S.recusa) delete S.assNovas.fiscalizado; await desenharAss(S); }
       if (e.target.id === 'tf-auto' && S && !S.antigo) abrirAuto(e.target.checked);
       salvarRascunho();
@@ -662,6 +681,7 @@ const TFUI = (() => {
   }
 
   async function gerar() {
+    await fotosFila.catch(() => {});                                             // garante que fotos recém-tiradas terminaram de gravar no aparelho
     completarTextos();
     const D = coletar(), a = anoAtual(), bar = (await barreiras()).find(x => x.id === D.barreira), doc = digitos(D.doc);
     if (!bar || !S) return toast('Escolha a barreira.', true);
@@ -685,7 +705,7 @@ const TFUI = (() => {
     // assinaturas desenhadas viram arquivos PNG (gravados só quando o TF for gravado); recusa: sem assinatura do fiscalizado
     const assS = { dono: 'tfs', id, ass: {}, assNovas: { ...S.assNovas } }; if (S.recusa) delete assS.assNovas.fiscalizado;
     const { mapa: assMapa, novos: assArqs } = Anexos.prepararAssinaturas(assS), fotos = S.fotos.slice(), recusa = S.recusa ? 1 : 0;
-    const prods = D.produtos.filter(p => p.p && p.q).map(p => `${p.p} - ${p.q} ${p.u}`);
+    const prods = D.produtos.filter(p => p.p && p.q).map(p => `${p.p} - ${qtdGravada(p.q)} ${p.u}`);
     const nome = D.nome.trim().toUpperCase();
     const pessoa = { id: doc, tipo: doc.length === 14 ? 'PJ' : 'PF', nome, rg: D.rg.trim(), endereco: D.endereco.trim(), municipio: D.municipio.trim(), uf: D.uf.trim().toUpperCase(), telefone: D.telefone.trim(), criadoEm: t0, atualizadoEm: t0 };
     // documento padrão/inválido (000.000.000-00…) não identifica ninguém: não vira cadastro nem liga a placa a um nome
@@ -763,7 +783,7 @@ const TFUI = (() => {
       : `O último nº usado nesta barreira em ${a} é ${num4(sug.ultimo)}: o ${num4(n)} é menor e a sequência não muda.`;
     if (!confirm(`Gravar o TF ${num4(n)}/${a} - ${bar.sufixo}${papel ? ' (papel)' : ''} (digitado do papel)?\n\n${efeito}`)) return fim();
     const t0 = Date.now(), nome = (D.nome.trim() || 'NÃO IDENTIFICADO').toUpperCase(), hist = reincDe(st.hist);
-    const prods = D.produtos.filter(p => p.p && p.q).map(p => `${p.p} - ${p.q} ${p.u}`);
+    const prods = D.produtos.filter(p => p.p && p.q).map(p => `${p.p} - ${qtdGravada(p.q)} ${p.u}`);
     const pessoa = doc ? { id: doc, tipo: doc.length === 14 ? 'PJ' : 'PF', nome, rg: D.rg.trim(), endereco: D.endereco.trim(), municipio: D.municipio.trim(), uf: D.uf.trim().toUpperCase(), telefone: D.telefone.trim(), criadoEm: t0, atualizadoEm: t0 } : null;
     const placa = docOk(doc) && D.placa.length >= 7 ? { id: D.placa, doc, nome, criadoEm: t0, atualizadoEm: t0 } : null;   // documento padrão: sem vínculo
     const rec = {
@@ -794,7 +814,7 @@ const TFUI = (() => {
   let PR = null;                                                                   // TF aberto na tela de detalhes: { id, ass, assNovas, recusa }
   async function pronto(id) {
     const t = await Store.obter('tfs', id); if (!t || !(await Sync.visiveis('tfs', [t])).length) return go('tf');   // TF de outro login: não abre
-    PR = { id: t.id, ass: lerJSON(t.assinaturas, {}) || {}, assNovas: {}, recusa: Number(t.recusaAssinatura) === 1 };
+    PR = { id: t.id, ass: lerJSON(t.assinaturas, {}) || {}, assNovas: {}, recusa: Number(t.recusaAssinatura) === 1, travado: !t.pendente };   // enviado: não muda mais
     const nF = (lerJSON(t.fotos, []) || []).length, pap = Number(t.registroAntigo) === 1, pdfs = pap ? lerJSON(t.pdfs, []) || [] : [];
     view(`<div class="card"><h3>${icone('ok')} ${pap ? 'TF do papel gravado' : 'TF gerado'}</h3><div class="tf-num"><b>${esc(t.numeroTxt)}</b></div>
       <p>${esc(t.nome)} · ${esc(fmtDoc(t.doc))}</p><p>${dBR(t.data)} ${esc(t.hora)}${t.placa ? ' · ' + esc(t.placa) : ''}${t.embarcacao ? ' · ' + esc(t.embarcacao) : ''}</p>
@@ -819,6 +839,7 @@ const TFUI = (() => {
   /** Tela de detalhes: grava na hora a assinatura (img = dataURL; null = remover) e/ou a recusa; o TF volta a ficar pendente e sobe. */
   async function gravarAssinatura(st, papel, img, recusa) {
     const t = await Store.obter('tfs', st.id); if (!t || t.cancelado) return;
+    if (!t.pendente) { st.travado = true; if (PR === st) await desenharAss(st); return toast(TRAVADO_MSG, true); }   // já na planilha: o servidor também recusa
     const ass = lerJSON(t.assinaturas, {}) || {}, antigo = ass[papel];
     if (img) { const a = Anexos.novoArquivo('tfs', t.id, 'assinatura', papel, 'image/png', img); await Store.gravar('arquivos', a); ass[papel] = a.id; }
     else delete ass[papel];
